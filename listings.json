@@ -1,0 +1,22 @@
+[
+  {
+    "listing": "/resources.html",
+    "items": []
+  },
+  {
+    "listing": "/index.html",
+    "items": [
+      "/posts/at-24/index.html",
+      "/posts/p53/index.html",
+      "/posts/rig-pak/index.html"
+    ]
+  },
+  {
+    "listing": "/blog.html",
+    "items": [
+      "/posts/at-24/index.html",
+      "/posts/p53/index.html",
+      "/posts/rig-pak/index.html"
+    ]
+  }
+]

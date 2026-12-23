@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Future">
+<meta name="dcterms.date" content="2026-12-19">
+<meta name="description" content="旧代码要用旧版 R，新项目又要装一批包。用 rig 切换版本，用 pak 处理依赖，顺便看看包究竟装到了哪里。">
+
+<title>还在手动下载 R 包、切换 R 版本吗？试试 rig 和 pak – Future</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<link href="../../assets/mark.svg" rel="icon" type="image/svg+xml">
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-html/tabby.min.js"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/light-border.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-html-e82cabd1c1379058ebcaccc337c10230.min.css" rel="stylesheet" append-hash="true" data-mode="light">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-bb62276ab45c84d9efd712f51ff97b5a.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<meta name="color-scheme" content="light dark">
+<script>
+try {
+  document.documentElement.dataset.theme = localStorage.getItem("future-theme") || "light";
+} catch {}
+</script>
+
+
+<link rel="stylesheet" href="../../styles/site.css?v=007217e712ca">
+</head>
+
+<body>
+
+<a class="skip" href="#content">跳到正文</a>
+<header class="masthead" id="top">
+  <div class="wrap bar">
+    <a class="brand" href="../../index.html"><img src="../../assets/mark.svg" width="37" height="37" alt="">Future</a>
+    <nav aria-label="主导航" id="nav">
+      <a href="../../index.html">Home</a><a href="../../blog.html">Blog</a><a href="../../resources.html">Resources</a><a href="../../cv.html">CV</a>
+    </nav>
+    <div class="tools">
+      <button type="button" id="theme" aria-label="切换深浅色模式" title="切换深浅色模式">
+        <svg class="moon" viewbox="0 0 24 24"><path d="M20.8 14A9.1 9.1 0 0 1 10 3.2 9.1 9.1 0 1 0 20.8 14Z"></path></svg>
+        <svg class="sun" viewbox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"></path></svg>
+      </button>
+      <button type="button" id="menu" aria-label="展开导航" aria-controls="nav" aria-expanded="false"><svg viewbox="0 0 24 24"><path d="M3 7h18M3 17h18"></path></svg></button>
+    </div>
+  </div>
+</header>
+<main id="content" class="wrap">
+
+<header id="title-block-header" class="quarto-title-block">
+<a class="all-posts" href="../../blog.html">← Blog</a>
+<h1 class="title">还在手动下载 R 包、切换 R 版本吗？试试 rig 和 pak</h1>
+<p>Articles · Future · 2026-12-19</p>
+<div class="tags"><span>R</span><span>Tools</span></div>
+</header>
+
+
+<nav id="TOC" role="doc-toc">
+    <h2 id="toc-title">本文目录</h2>
+   
+  <ul>
+  <li><a href="#tools" id="toc-tools">两个工具各自解决什么问题？</a></li>
+  <li><a href="#install" id="toc-install">先把工具装好</a></li>
+  <li><a href="#switch" id="toc-switch">从旧项目切回新项目</a></li>
+  <li><a href="#commands" id="toc-commands">常用指令速查</a></li>
+  <li><a href="#closing" id="toc-closing">结语</a></li>
+  <li><a href="#links" id="toc-links">引用与资源</a></li>
+  </ul>
+</nav>
+<p>你是否也曾陷入过这样的 <strong>R 语言使用困境</strong>？</p>
+<ul>
+<li>为了跑通一段旧代码，需要用 R 4.1，但电脑上已经装了 R 4.4。手动找安装包很麻烦，还怕覆盖掉现在的环境。</li>
+<li>安装一个包，报错缺少依赖 A。装好 A，又提示缺少依赖 B。好不容易装完 B，发现最初的包还是安装失败。</li>
+<li>一次分析需要几十个新包，等到进度条快走完，才发现系统里少了一个库。</li>
+</ul>
+<p>如果这些情景让你觉得眼熟，可以认识一下 <strong>rig</strong> 和 <strong>pak</strong> 这对“黄金搭档”。前者决定启动哪个版本的 R，后者负责在当前 R 环境中安装包。</p>
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><a href="images/rig-pak.webp" title="点击查看原尺寸图片"><img src="images/rig-pak-preview.webp" class="img-fluid" loading="lazy" alt="旧环境中版本与依赖交错，右侧分别展示 rig 的版本管理和 pak 的包安装功能。"></a></p>
+<figcaption>rig 管理 R 版本，pak 处理包的安装与依赖。</figcaption>
+</figure>
+</div>
+<h2 id="tools">两个工具各自解决什么问题？</h2>
+<h3 id="rig-管理-r-版本">rig 管理 R 版本</h3>
+<p><a href="https://github.com/r-lib/rig">rig</a>（The R Installation Manager）支持 macOS、Windows 和 Linux。你可以在同一台电脑上安装多个版本的 R，按需切换默认版本。</p>
+<p>不记得具体版本号也没关系。用 <code>release</code> 表示当前稳定版，<code>oldrel</code> 表示上一个次版本分支的最新发行版，<code>devel</code> 表示开发版。默认情况下，rig 还会尝试安装 pak、配置软件源并创建用户级包库。</p>
+<blockquote>
+<p>有一个容易忽略的细节。macOS 上用 rig 安装 R 4.3.0 和 R 4.3.3 时，它们共用 4.3 这个次版本分支，后装的补丁版本可能替换前一个。安装前可以先用 <code>rig list</code> 看看已有的版本。</p>
+</blockquote>
+<h3 id="pak-安装-r-包">pak 安装 R 包</h3>
+<p><a href="https://pak.r-lib.org/">pak</a> 将下载、缓存和依赖解析放在一起处理。开始安装前，你可以先看它准备下载哪些包、更新哪些依赖。需要装很多包时，并行下载和缓存就派上了用场。</p>
+<p>无论包来自 CRAN、Bioconductor 还是 GitHub，都可以使用 <code>pak::pkg_install()</code>。在支持的 Linux 发行版上，如果权限允许，pak 还能帮助安装所需的系统依赖。</p>
+<h2 id="install">先把工具装好</h2>
+<h3 id="安装-rig">安装 rig</h3>
+<p><strong>Windows</strong> 用户可以在终端中使用 WinGet。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>winget install posit<span class="op">.</span><span class="fu">rig</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>macOS</strong> 用户可以通过 Homebrew 安装。确认信任官方软件源后，按 <a href="https://github.com/r-lib/rig#installing-rig-on-macos-homebrew">rig 的安装说明</a> 操作。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">brew</span> tap r-lib/rig</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">brew</span> trust r-lib/rig</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">brew</span> install <span class="at">--cask</span> rig</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>Linux</strong> 用户可以根据发行版选择 DEB、RPM 或 tarball，具体见 <a href="https://github.com/r-lib/rig#installing-rig-on-linux">Linux 安装说明</a>。</p>
+<h3 id="安装-pak">安装 pak</h3>
+<p>如果是通过 <code>rig add</code> 安装的 R，可以在 <strong>R 控制台</strong>里先检查 pak 是否可用。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">requireNamespace</span>(<span class="st">"pak"</span>, <span class="at">quietly =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>如果返回 <code>FALSE</code>，可以运行 <code>install.packages("pak")</code>。也可以按 <a href="https://pak.r-lib.org/#installation">pak 官方文档</a> 从预编译仓库安装适合当前平台的版本。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">install.packages</span>(</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"pak"</span>,</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">repos =</span> <span class="fu">sprintf</span>(</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"https://r-lib.github.io/p/pak/stable/%s/%s/%s"</span>,</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    .Platform<span class="sc">$</span>pkgType, <span class="fu">R.Version</span>()<span class="sc">$</span>os, <span class="fu">R.Version</span>()<span class="sc">$</span>arch</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<h2 id="switch">从旧项目切回新项目</h2>
+<h3 id="第一步安装指定版本的-r">第一步，安装指定版本的 R</h3>
+<p>假设旧项目用的是 R 4.3.0。在<strong>终端</strong>里先查看已有版本，再按需安装。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">rig</span> list</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">rig</span> add 4.3.0</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="ex">rig</span> list</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>安装完成后，按列表中的名称选择默认版本。下面以 macOS 上显示为 <code>4.3</code> 的安装为例。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">rig</span> default 4.3</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<h3 id="第二步在刚选好的-r-里装包">第二步，在刚选好的 R 里装包</h3>
+<p>重新启动 R 会话。在 <strong>R 控制台</strong>里先看两行输出，确认当前运行的版本和使用的包库。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>R.version.string</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="fu">.libPaths</span>()</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>接下来可以一次安装多个包。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>pak<span class="sc">::</span><span class="fu">pkg_install</span>(<span class="fu">c</span>(<span class="st">"tibble"</span>, <span class="st">"ggplot2"</span>))</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>如果项目需要 GitHub 上的版本，包名可以写成 <code>用户名/仓库名</code>，例如 <code>pak::pkg_install("tidyverse/tibble")</code>。</p>
+<h3 id="第三步切回当前稳定版">第三步，切回当前稳定版</h3>
+<p>回到<strong>终端</strong>。如果还没有安装当前稳定版，先运行第一行，再切换默认版本。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">rig</span> add release</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="ex">rig</span> default release</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="ex">rig</span> list</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<h3 id="第四步在新版本中继续工作">第四步，在新版本中继续工作</h3>
+<p>重新打开 <strong>R 控制台</strong>，检查包库并安装需要的包。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>R.version.string</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="fu">.libPaths</span>()</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>pak<span class="sc">::</span><span class="fu">pkg_install</span>(<span class="st">"ggplot2"</span>)</span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div>
+<p>如果你明明装过 <code>ggplot2</code>，换个版本却找不到了，不妨把两次 <code>.libPaths()</code> 的输出放在一起比较。旧包可能还在原来的目录里，只是新会话查找包的路径变了。</p>
+<h2 id="commands">常用指令速查</h2>
+<h3 id="rig-终端">rig · 终端</h3>
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th style="text-align: left;">想做什么</th>
+<th style="text-align: left;">命令</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">查看有哪些 R 版本可以下载</td>
+<td style="text-align: left;"><code>rig available</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">安装指定次版本分支</td>
+<td style="text-align: left;"><code>rig add 4.4</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">列出已安装的 R</td>
+<td style="text-align: left;"><code>rig list</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">查看当前默认版本</td>
+<td style="text-align: left;"><code>rig default</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">切换默认版本</td>
+<td style="text-align: left;"><code>rig default &lt;版本名&gt;</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">移除不再需要的版本</td>
+<td style="text-align: left;"><code>rig rm &lt;版本名&gt;</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="pak-r-控制台">pak · R 控制台</h3>
+<table class="caption-top">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">想做什么</th>
+<th style="text-align: left;">函数</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">安装一个包</td>
+<td style="text-align: left;"><code>pak::pkg_install("ggplot2")</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">查看依赖树</td>
+<td style="text-align: left;"><code>pak::pkg_deps_tree("ggplot2")</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">查看 dplyr 为什么依赖 rlang</td>
+<td style="text-align: left;"><code>pak::pkg_deps_explain("dplyr", "rlang")</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">从当前目录安装本地包</td>
+<td style="text-align: left;"><code>pak::local_install(".")</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="closing">结语</h2>
+<p>工具的进步是为了让我们更专注于数据分析本身。下次再碰到旧代码跑不起来，先看看当前用的是哪个 R、包安装在哪儿、缺少哪一层依赖。把这三个问题分开，往往就能少走很多弯路。</p>
+<h2 id="links">引用与资源</h2>
+<ul>
+<li><a href="https://github.com/r-lib/rig">rig 官方仓库</a></li>
+<li><a href="https://github.com/r-lib/pak">pak 官方仓库</a></li>
+<li><a href="https://pak.r-lib.org/reference/index.html">pak 函数索引</a></li>
+</ul>
+
+
+</main>
+<footer class="wrap foot">
+  <span class="copyright">© 2026 Future</span>
+  <span class="license">原创内容采用 <a rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans">CC BY-NC-SA 4.0</a> 许可（另有注明除外）</span>
+  <span class="credit">Built with <a href="https://quarto.org/">Quarto</a></span>
+  <a href="#top" class="to-top" aria-label="回到顶部">Back to top <span aria-hidden="true">↑</span></a>
+  <small>本站内容仅用于个人学习记录与学术交流，代表作者个人观点。</small>
+</footer>
+<script src="../../scripts/site.js?v=3ac01cf302a4"></script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const tabsets =  window.document.querySelectorAll(".panel-tabset-tabby")
+    tabsets.forEach(function(tabset) {
+      const tabby = new Tabby('#' + tabset.id);
+    });
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'light-border',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+
+
+
+
+</body></html>
